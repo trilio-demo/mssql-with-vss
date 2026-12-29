@@ -188,7 +188,14 @@ start) + `docs/session-state.md`. Put new sensitive identifiers there, not here.
 archaeology (thread-by-thread detail, decisions + reasoning, ruled-out paths,
 detailed per-cluster lab state) lives in `docs/session-state.md`.*
 
-**Last session (2026-09-04 — a new cluster brought online as a Windows cluster):**
+**Last session (2026-12-29 — housekeeping only, no lab work):** confirmed
+commits here use the work identity (global rule, no override needed) and
+migrated `.atlas/overview.md` to schema v3. Vince confirmed: no project work
+since 09-04, the registry PAT **is rotated**, the hook-ordering fix **shipped in
+TVK 5.4.0**, and the next milestone is **SQL restore + log replay on Trilio Site
+Recovery**.
+
+**Previous session (2026-09-04 — a new cluster brought online as a Windows cluster):**
 Recon'd a **cluster Vince had not used before** — a **Trilio Site Recovery**
 cluster, *not* TVK (its control plane is deployed outside OLM, so there is no
 CSV; DRBD replication is already live on other tenants' VMs). OCP 4.20 / OCPv
@@ -208,30 +215,25 @@ old Portworx cluster was deleted and the whole lab rebuilt. Detail:
 `docs/session-state.md`.
 
 **Next session — in priority order:**
-1. **⚠️ Rotate the registry read PAT.** It became recoverable from the
-   2026-09-04 session transcript, because the agent echoed the registry bearer
-   token — which is merely base64 of `user:PAT`. Rotation is cheap: re-run the
-   two-namespace read-secret one-liner on each cluster that has one. **Standing
-   rule: never echo a registry bearer token — print a length or fingerprint.**
-   Token details are in `CLAUDE.local.md`.
-2. **Decide whether the new cluster's DataImportCron manifest gets committed**
-   to the public repo (`manifests/tsr1-win2k25-dataimportcron.yaml`). Written
-   and working; left uncommitted because Vince was asked twice and closed the
-   session without answering. It is the vSphere-CSI sibling of the Ceph and
-   Portworx variants already tracked, so it probably belongs.
-3. **Install SQL Server** — now a choice of **two** ready Windows VMs, and
+1. **Install SQL Server** — now a choice of **two** ready Windows VMs, and
    **still blocked on an installer source**: no ISO/URL is recorded anywhere in
    the repo. Vince must supply one or install interactively over RDP. Old lab
    used **SQL Server 2025 Developer, named instance `MSSQLSERVER01`**. Pick by
    storyline: the **TSR cluster's** VM suits Site-Recovery work but **cannot
    live-migrate** (RWO-only), while the **TVK cluster's** VM is the one the
    MSSQL/VSS POC actually needs. Ports + names: `CLAUDE.local.md`.
+2. **Site Recovery milestone:** design and run the first TSR failover test with
+   SQL Server + log replay, on the TSR cluster's VM.
+3. **Verify the hook-ordering fix on TVK 5.4.0** — `repro/hook-sequencing/`
+   first (no SQL needed), then the Windows/MSSQL VM.
 4. **Retarget the Trilio manifests** (`manifests/backupplan.yaml`,
    `hook-mssql-anchor.yaml`) — they still reference the **deleted PX VM** and
    the **old NFS target**. Point them at the TVK lab VM + the current MinIO
    Target. Nothing Trilio-side exists on either current cluster.
 5. **Then the carried POC work:** Python write generator → backup under load →
-   FLR demo → evidence bundle.
+   FLR demo → evidence bundle. For FLR, Vince has built a bespoke file-recovery
+   VM (SSH + built-in browser/terminal UI); check whether the product also
+   offers an API.
 
 **Parked, with Vince's explicit agreement — do not start unprompted:**
 - **Second Confluence article** (VM creation from the boot source: 4.22 wizard
@@ -239,16 +241,14 @@ old Portworx cluster was deleted and the whole lab rebuilt. Detail:
   Material already exists in `docs/win2k25-vm-prep.md`. The shipped article's
   "Related" section points at it as a **dead link** — decide whether to write it
   or drop that section.
-- **Whether org-level "internal" GHCR package visibility is available.** If
-  `trilio-demo` sits under a GitHub Enterprise account it removes per-person
-  grants entirely and would have prevented the Support incident. One look at the
-  package's *Change visibility* dialog answers it. **Public was considered and
+- **GHCR package access stays person by person** (Vince checked 2026-12-29; no
+  org-level "internal" option seen). **Public was considered and
   declined** — the image carries Windows *evaluation* media, so anonymous
   distribution is a licensing question, and it is irreversible once mirrored.
 - **GHCR service-account PAT** (machine user; peers self-serve their own read PAT
   for now). Reasoning recorded in § Project Status.
 - **Description optimizer** for the `kubevirt-vm-access` skill — run it if the
-  skill under-fires, or before sharing via `share-skill-with-team`.
+  skill under-fires. Sharing it via team-skills: **decided no** (2026-12-29).
 - **Experiment 7** (TVK 5.4.0 S3-streaming comparison). Note **5.4.0 is already
   on this cluster**, so it is now much cheaper to pick up than when it was parked.
 
